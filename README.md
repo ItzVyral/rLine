@@ -127,15 +127,33 @@ xcodebuild -project rLine.xcodeproj -scheme rLine -destination 'platform=iOS Sim
 | L'iPhone ne trouve pas le PC | Même Wi-Fi des deux côtés. **Réglages › rLine › Réseau local** doit être activé. Le pare-feu Windows doit autoriser rLine (réseau privé). Au besoin, saisis l'IP du PC dans **Réglages › Connexion manuelle**. |
 | Pas de Live Activity | **Réglages › rLine › Activités en direct** doit être activé. |
 
-### Pas de Mac ?
-- Emprunte un Mac le temps d'une installation (à refaire tous les 7 jours avec un compte gratuit, 1 fois par an en payant).
-- Ou loue un Mac dans le cloud (MacinCloud, AWS EC2 Mac…). L'installation sur l'iPhone se fait alors en Wi-Fi via un compte payant et TestFlight.
+### Pas de Mac ? Installe l'IPA de GitHub Actions depuis Windows
+La CI compile l'app iOS sur un Mac de GitHub et produit `rLine-unsigned.ipa`. Il suffit ensuite de la signer avec ton identifiant Apple depuis ton PC :
+1. Télécharge l'IPA : onglet **Actions** du dépôt › dernier run **iOS** réussi › artefact **rLine-ios-unsigned** (un zip qui contient l'IPA). Sur une release `v*`, elle est aussi jointe à la release.
+2. Installe **Apple Devices** (Microsoft Store) ou iTunes, pour que Windows reconnaisse l'iPhone en USB.
+3. Installe [Sideloadly](https://sideloadly.io), branche l'iPhone et fais-lui confiance. Glisse l'IPA dans Sideloadly, entre ton identifiant Apple, puis clique **Start**.
+4. Sur l'iPhone, active **Mode développeur** (Réglages › Confidentialité et sécurité), puis approuve le profil dans **Réglages › Général › VPN et gestion de l'appareil**.
+
+Avec un compte gratuit, la signature dure 7 jours : relance l'étape 3 pour la renouveler, tes appairages sont conservés.
 
 ### Ce que fait l'app
 - Écran principal : gros bouton animé, onde temps réel (Canvas), nom du PC, latence, Wi-Fi/USB, muet rapide.
 - Réglages : gain, réduction de bruit (traitement voix Apple), micro bas/face/arrière, débit Opus, apparence, PC appairés, IP manuelle de secours.
 - Live Activity + Dynamic Island (muet / arrêter), contrôle pour le Centre de contrôle (iOS 18).
 - Continue écran verrouillé (mode arrière-plan *audio*).
+
+## Intégration continue (GitHub Actions)
+
+| Workflow | Runner | Étapes | Artefact |
+|---|---|---|---|
+| [`Windows`](.github/workflows/windows.yml) | `windows-latest` | `cargo test` + `tauri build` | `rLine-windows` : `rLine.exe`, installeurs NSIS `.exe` et `.msi` |
+| [`iOS`](.github/workflows/ios.yml) | `macos-26` (Xcode 26) | XcodeGen, tests sur simulateur, build appareil non signé | `rLine-ios-unsigned` : `rLine-unsigned.ipa` |
+
+Les workflows se lancent à chaque push sur `main` (si le code concerné change), sur les pull requests, et à la main (**Actions › Run workflow**). Pousser un tag `v*` crée une **release GitHub** avec les installeurs Windows et l'IPA :
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
 
 ## Identité
 Cerise `#E5202D` · velvet `#A3141C` · blanc · dark blue `#0B0B10` · Google Sans Code Medium, −0,04 em. Régénérer les visuels :
