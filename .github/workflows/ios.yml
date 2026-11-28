@@ -1,0 +1,74 @@
+# rLine pour iOS : génération XcodeGen, tests de protocole sur simulateur,
+# build appareil NON signé → rLine-unsigned.ipa (à signer avec ton identifiant Apple,
+# par ex. Sideloadly depuis Windows : voir le README).
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["ios/**", "assets/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode 26
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Générer le projet (XcodeGen)
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Tests (simulateur)
+        run: |
+          SIM=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [0-9]+[^(]*' | sed 's/ *$//')
+          echo "Simulateur : $SIM"
+          set -o pipefail
+          xcodebuild test -project rLine.xcodeproj -scheme rLine \
+            -destination "platform=iOS Simulator,name=$SIM" | xcbeautify --renderer github-actions
+
+      - name: Build appareil non signé
+        run: |
+          set -o pipefail
+          xcodebuild build -project rLine.xcodeproj -scheme rLine -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | xcbeautify --renderer github-actions
+
+      - name: Empaqueter l'IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/rLine.app Payload/
+          zip -qry rLine-unsigned.ipa Payload
+          ls -lh rLine-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rLine-ios-unsigned
+          path: ios/rLine-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Release GitHub (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ios/rLine-unsigned.ipa

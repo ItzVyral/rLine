@@ -1,0 +1,12 @@
+[package]
+name = "icongen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Exporte les icônes rLine (PNG iOS, .ico Windows, tray) depuis assets/brand/*.svg"
+
+[dependencies]
+resvg = "0.45"
+ico = "0.4"
+
+[workspace]

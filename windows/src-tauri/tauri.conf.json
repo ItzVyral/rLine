@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "rLine",
+  "mainBinaryName": "rLine",
+  "version": "1.0.0",
+  "identifier": "com.rline.mic",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "rLine",
+        "width": 1040,
+        "height": 680,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "decorations": false,
+        "shadow": true,
+        "visible": false,
+        "backgroundColor": "#0B0B10"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "rLine",
+    "shortDescription": "rLine — le micro de ton iPhone, sur ton PC.",
+    "longDescription": "rLine transforme le micro de ton iPhone en micro sans fil pour Windows (Discord, OBS, Teams…).",
+    "copyright": "rLine",
+    "category": "Utility",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "displayLanguageSelector": false,
+        "languages": ["French", "English"],
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "windows/hooks.nsh",
+        "installMode": "perMachine"
+      },
+      "wix": {
+        "language": "fr-FR"
+      }
+    }
+  }
+}

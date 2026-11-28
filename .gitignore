@@ -1,0 +1,14 @@
+# Rust / Tauri
+target/
+windows/node_modules/
+windows/src-tauri/gen/
+# iOS (projet généré par XcodeGen)
+ios/rLine.xcodeproj/
+ios/build/
+xcuserdata/
+DerivedData/
+.DS_Store
+.claude/
+ios/Payload/
+ios/*.ipa
+windows/dist/

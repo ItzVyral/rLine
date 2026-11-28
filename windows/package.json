@@ -1,0 +1,14 @@
+{
+  "name": "rline-windows",
+  "private": true,
+  "version": "1.0.0",
+  "description": "rLine — le micro de ton iPhone sur ton PC",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6"
+  }
+}

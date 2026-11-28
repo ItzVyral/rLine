@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>rLine</title>
+  <link rel="icon" href="assets/favicon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><div class="glow g1"></div><div class="glow g2"></div><div class="grain"></div></div>
+
+  <!-- Barre de titre personnalisée (fenêtre sans bordure) -->
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <img src="assets/logo-white-cerise.svg" alt="rLine" class="logo" data-tauri-drag-region />
+    </div>
+    <div class="pill" id="statusPill" data-tauri-drag-region>
+      <span class="dot"></span><span id="statusPillText">en attente</span>
+    </div>
+    <div class="winbtns">
+      <button class="winbtn" data-win="minimize" title="Réduire" aria-label="Réduire">
+        <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
+      </button>
+      <button class="winbtn close" data-win="hide" title="Fermer (reste dans la zone de notification)" aria-label="Fermer">
+        <svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Colonne principale : état + vumètre -->
+    <section class="card hero" id="hero">
+      <div class="hero-top">
+        <div>
+          <p class="eyebrow" id="heroEyebrow">voici rLine.</p>
+          <h1 id="heroTitle">En attente de ton iPhone</h1>
+          <p class="sub" id="heroSub">Ouvre rLine sur l'iPhone et scanne le QR code.</p>
+        </div>
+        <div class="chips">
+          <span class="chip" id="transportChip" hidden></span>
+          <span class="chip warn" id="phoneMutedChip" hidden>iPhone en sourdine</span>
+        </div>
+      </div>
+
+      <div class="meter-wrap">
+        <canvas id="orb" width="560" height="560" aria-label="Niveau du micro"></canvas>
+        <div class="orb-center">
+          <img src="assets/glyph-white.svg" alt="" class="orb-glyph" />
+          <span class="db" id="dbReadout">–∞ dB</span>
+        </div>
+      </div>
+
+      <canvas id="wave" class="wave" width="1200" height="120" aria-hidden="true"></canvas>
+
+      <div class="stats">
+        <div class="stat"><span class="k">latence</span><span class="v" id="statLatency">—</span></div>
+        <div class="stat"><span class="k">tampon</span><span class="v" id="statBuffer">—</span></div>
+        <div class="stat"><span class="k">gigue</span><span class="v" id="statJitter">—</span></div>
+        <div class="stat"><span class="k">pertes</span><span class="v" id="statLoss">—</span></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <!-- Appairage -->
+      <section class="card pair" id="pairCard">
+        <div class="card-head">
+          <h2>Appairage</h2>
+          <button class="ghost small" id="toggleQr" hidden>afficher le QR</button>
+        </div>
+        <div class="qr-zone" id="qrZone">
+          <div class="qr" id="qr" aria-label="QR code d'appairage"></div>
+          <div class="qr-text">
+            <p class="pc-name" id="pcName">—</p>
+            <p class="muted">Scanne ce code avec l'app rLine sur ton iPhone. La clé de chiffrement passe uniquement par ce QR.</p>
+            <div class="row gap">
+              <button class="ghost small" id="copyLink">copier le lien</button>
+              <button class="ghost small danger" id="regenKey">nouvelle clé</button>
+            </div>
+          </div>
+        </div>
+        <p class="muted tiny" id="hostsLine"></p>
+      </section>
+
+      <!-- Sortie / micro virtuel -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Micro virtuel</h2>
+          <span class="badge" id="outBadge">…</span>
+        </div>
+
+        <div class="vb-guide" id="vbGuide" hidden>
+          <p><strong>VB-Cable n'est pas installé.</strong> C'est lui qui fait apparaître rLine comme un micro dans Discord, OBS ou Teams.</p>
+          <p class="vb-steps">Un clic : rLine le télécharge depuis le site officiel de VB-Audio, vérifie sa signature et l'installe. Windows te demandera l'autorisation administrateur.</p>
+          <div class="row gap">
+            <button class="primary small" id="installVb">installer VB-Cable</button>
+            <button class="link" id="openVb">site officiel</button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="label">Sortie</span>
+          <div class="select-wrap">
+            <select id="outputSelect"></select>
+            <svg viewBox="0 0 12 12" class="chev"><path d="M3 4.5l3 3 3-3" /></svg>
+          </div>
+        </label>
+        <p class="hint" id="useHint">Dans tes apps, choisis <strong>CABLE Output</strong> comme micro.
+          <button class="link" id="openSound">réglages son</button></p>
+
+        <label class="field">
+          <span class="label">Gain <span class="value" id="gainValue">0 dB</span></span>
+          <input type="range" id="gain" min="-12" max="18" step="0.5" value="0" />
+        </label>
+
+        <div class="toggle-row">
+          <span>Couper le micro</span>
+          <button class="switch" id="muteSwitch" role="switch" aria-checked="false"><span></span></button>
+        </div>
+      </section>
+
+      <!-- Réglages -->
+      <section class="card compact">
+        <div class="toggle-row">
+          <span>Lancer au démarrage de Windows</span>
+          <button class="switch" id="autoSwitch" role="switch" aria-checked="false"><span></span></button>
+        </div>
+        <div class="toggle-row">
+          <span>USB <span class="muted" id="usbText">—</span></span>
+          <span class="led" id="usbLed"></span>
+        </div>
+        <div class="row between foot">
+          <button class="link" id="disconnectBtn" hidden>déconnecter l'iPhone</button>
+          <span class="muted tiny" id="versionLine"></span>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
